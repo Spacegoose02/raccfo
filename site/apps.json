@@ -357,9 +357,6 @@
         "Get the phone app so you get notified about new messages."
       ],
       "repo": "Spacegoose02/dendrop",
-      "downloads": {
-        "exclude": "debug"
-      },
       "screenshots": [
         {
           "src": "screenshots/dendrop/chat.webp",

@@ -49,3 +49,18 @@ test('Wavelength: setup and plain exe, AppImage, deb, dmg and APK; signatures an
     'Android/APK', 'Windows/Installer', 'Windows/Portable', 'Mac/Installer', 'Linux/AppImage', 'Linux/.deb',
   ]);
 });
+
+test('DenDrop: a debug APK is offered when it is the only Android build', () => {
+  const got = pickDownloads([
+    rel('v0.9.2', ['Dendrop-0.9.2-android-debug.apk', 'Dendrop-0.9.2-linux-amd64.deb', 'Dendrop-0.9.2-linux-x86_64.AppImage', 'Dendrop-0.9.2-portable.exe', 'Dendrop-Setup-0.9.2.exe', 'SHA256SUMS']),
+    rel('v0.9.1', ['Dendrop-0.9.1-android-debug.apk']),
+  ]);
+  assert.deepEqual(got.map((d) => d.name), [
+    'Dendrop-0.9.2-android-debug.apk', 'Dendrop-0.9.2-portable.exe', 'Dendrop-Setup-0.9.2.exe', 'Dendrop-0.9.2-linux-amd64.deb', 'Dendrop-0.9.2-linux-x86_64.AppImage',
+  ]);
+});
+
+test('a release APK beats a debug APK, even from an older release', () => {
+  const got = pickDownloads([rel('v2', ['App-2-android-debug.apk', 'App-debug-symbols.zip']), rel('v1', ['App-1-android.apk'])]);
+  assert.deepEqual(got.map((d) => d.name), ['App-1-android.apk']);
+});
