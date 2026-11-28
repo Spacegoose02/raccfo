@@ -48,7 +48,10 @@ async function loadConfig() {
 // ---------- downloads from GitHub releases ----------
 
 const CLIENT_EXT = /\.(apk|exe|msi|dmg|pkg|appimage|deb|rpm|zip)$/i;
-const ALWAYS_SKIP = /(blockmap|\.sig$|sha256|checksum|latest.*\.yml|source code|-debug|symbols|plugin-)/i;
+const ALWAYS_SKIP = /(blockmap|\.sig$|sha256|checksum|latest.*\.yml|source code|symbols|plugin-)/i;
+// Debug builds are skipped, except a debug APK when an app ships no other APK
+// (DenDrop only publishes *-android-debug.apk), so Android isn't left out.
+const DEBUG_BUILD = /-debug\b/i;
 
 function describeAsset(name) {
   const n = name.toLowerCase();
@@ -85,6 +88,7 @@ function pickDownloads(releases, rules = {}) {
   const include = rules.include ? new RegExp(rules.include, 'i') : null;
   const exclude = rules.exclude ? new RegExp(rules.exclude, 'i') : null;
   const picked = new Map();
+  const debugApks = new Map();
   for (const rel of releases) {
     if (rel.draft) continue;
     for (const a of rel.assets || []) {
@@ -96,8 +100,9 @@ function pickDownloads(releases, rules = {}) {
       const d = describeAsset(a.name);
       if (!d) continue;
       const key = `${d.platform}|${d.label}|${d.kind}`;
-      if (picked.has(key)) continue;
-      picked.set(key, {
+      const target = DEBUG_BUILD.test(a.name) ? (d.kind === 'APK' ? debugApks : null) : picked;
+      if (!target || target.has(key)) continue;
+      target.set(key, {
         ...d,
         name: a.name,
         url: a.browser_download_url,
@@ -108,6 +113,7 @@ function pickDownloads(releases, rules = {}) {
       });
     }
   }
+  for (const [key, file] of debugApks) if (!picked.has(key)) picked.set(key, file);
   const order = ['android', 'tv', 'windows', 'mac', 'linux'];
   return [...picked.values()].sort((a, b) => order.indexOf(a.platform) - order.indexOf(b.platform));
 }

@@ -93,7 +93,7 @@ Each app looks like this:
   "repo": "Spacegoose02/raccboard",    // where downloads come from; leave out for none
   "downloads": {                       // optional filters on release file names (regex)
     "include": "RaccBoard-",
-    "exclude": "debug",
+    "exclude": "beta",
     "links": [{ "platform": "android", "label": "Android", "kind": "Play Store", "url": "https://..." }]
   },
   "screenshots": [{ "src": "screenshots/raccboard/board.webp", "caption": "A board" }]
