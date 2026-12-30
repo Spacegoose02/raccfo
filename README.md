@@ -27,6 +27,8 @@ Each app gets a card with its icon, a plain-language explanation, what it replac
 
 **Downloads stay up to date by themselves.** raccfo looks at each app's GitHub releases (cached for an hour) and offers the newest Android APK, Android TV / Fire TV APK, Roku channel, Windows installer, Mac or Linux build it finds. It guesses the visitor's device and highlights the matching download. Apps with no client of their own get "Add to Home Screen" instructions instead.
 
+**Our own games come from a folder on the server.** Put a build in `config/games/<slug>/` and it shows up on that game's card right away. See [Adding a game](#adding-a-game).
+
 Only public addresses are on the site. No local IPs or ports are stored anywhere in this repo.
 
 ## Run it
@@ -68,6 +70,7 @@ npm start          # http://localhost:8080
 | --- | --- | --- |
 | `PORT` | `8080` | Port inside the container |
 | `CONFIG_DIR` | `/config` | Folder for your own `apps.json`, icons and screenshots |
+| `GAMES_DIR` | `/config/games` | Folder with a subfolder of builds for each game |
 | `RELEASE_CACHE_MINUTES` | `60` | How long to remember each app's GitHub releases |
 | `GITHUB_TOKEN` | (unset) | Optional read-only token; raises GitHub's limit from 60 to 5000 calls an hour |
 
@@ -102,11 +105,22 @@ Each app looks like this:
 
 Drop new screenshots in `config/screenshots/<slug>/` and icons in `config/icons/`; they're served at the same paths as the built-in ones and win over them.
 
+## Adding a game
+
+A game is an app without a `url`. Its card shows a download button once a build is there, and says "Not ready to download yet" until then.
+
+1. Zip the finished build, with a version in the name: `TornadoGame-0.23-windows.zip`. Leave out your own saves, settings and logs.
+2. Put it in `/mnt/user/appdata/raccfo/games/<slug>/` on Unraid (`config/games/<slug>/` with Docker Compose). The slug is the one in `apps.json`.
+
+No restart is needed. A zip counts as a Windows build unless its name contains `linux`, `steamdeck` or `mac`; `.exe`, `.apk`, `.AppImage` and the other types work too. The newest file for each platform is offered, so to update a game, add the new zip. Downloads can be paused and resumed. Anybody who can open the site can download what is in these folders.
+
+A game with public GitHub releases can use `repo` instead, like any other app.
+
 ## How it's built
 
-- `server.js`: a dependency-free Node server. Serves `site/`, overlays `/config`, and answers `/api/apps` and `/api/downloads` (the GitHub release lookup). Health check at `/healthz`.
+- `server.js`: a dependency-free Node server. Serves `site/`, overlays `/config`, and answers `/api/apps`, `/api/downloads` (the GitHub release lookup plus the games folder) and `/files/` (the game builds). Health check at `/healthz`.
 - `site/`: the page itself (plain HTML, CSS and JS), the raccoon logo in `site/brand/`, app icons and screenshots.
-- `test/`: `npm test` checks which release files count as downloads.
+- `test/`: `npm test` checks which files count as downloads, and that nothing else in the games folder can be fetched.
 
 ## Credits
 

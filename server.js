@@ -6,10 +6,13 @@ const http = require('node:http');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+const { pipeline } = require('node:stream');
 
 const PORT = Number(process.env.PORT || 8080);
 const SITE_DIR = path.resolve(process.env.SITE_DIR || path.join(__dirname, 'site'));
 const CONFIG_DIR = path.resolve(process.env.CONFIG_DIR || '/config');
+// Game builds: GAMES_DIR/<slug>/<file>. Lives in the config folder unless told otherwise.
+const GAMES_DIR = path.resolve(process.env.GAMES_DIR || path.join(CONFIG_DIR, 'games'));
 const CACHE_MINUTES = Number(process.env.RELEASE_CACHE_MINUTES || 60);
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || '';
 
@@ -118,6 +121,63 @@ function pickDownloads(releases, rules = {}) {
   return [...picked.values()].sort((a, b) => order.indexOf(a.platform) - order.indexOf(b.platform));
 }
 
+// ---------- downloads from the games folder ----------
+
+const SLUG = /^[a-z0-9][a-z0-9-]*$/;
+
+// A zip here is a whole game, so unlike on GitHub it counts without an include rule.
+function describeLocal(name) {
+  if (name.startsWith('.') || !CLIENT_EXT.test(name) || ALWAYS_SKIP.test(name)) return null;
+  if (!/\.zip$/i.test(name)) return describeAsset(name);
+  const kind = 'Zip';
+  if (/linux|steam-?deck/i.test(name)) return { platform: 'linux', label: 'Linux / Steam Deck', kind };
+  if (/mac-?os|darwin|osx|[-_. ]mac[-_. ]/i.test(name)) return { platform: 'mac', label: 'Mac', kind };
+  return { platform: 'windows', label: 'Windows', kind };
+}
+
+// Newest file per platform + kind, so an old build can stay in the folder.
+async function localDownloads(slug) {
+  if (!SLUG.test(slug)) return [];
+  const dir = path.join(GAMES_DIR, slug);
+  let names;
+  try {
+    names = await fsp.readdir(dir);
+  } catch (err) {
+    if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') console.error(`[raccfo] could not read ${dir}: ${err.message}`);
+    return [];
+  }
+  const found = [];
+  for (const name of names) {
+    const d = describeLocal(name);
+    const stat = d && (await fsp.stat(path.join(dir, name)).catch(() => null));
+    if (!stat?.isFile() || !stat.size) continue;
+    found.push({
+      ...d,
+      name,
+      url: `files/${slug}/${encodeURIComponent(name)}`,
+      size: stat.size,
+      version: name.match(/(?:^|[-_ v])(\d+(?:\.\d+)+)/i)?.[1] || '',
+      published: stat.mtime.toISOString(),
+    });
+  }
+  found.sort((a, b) => b.published.localeCompare(a.published));
+  const seen = new Set();
+  return found.filter((f) => {
+    const key = `${f.platform}|${f.label}|${f.kind}`;
+    return !seen.has(key) && seen.add(key);
+  });
+}
+
+// Files on disk are looked up on every request, so a new build shows up right away.
+async function withLocal(data) {
+  const apps = { ...data.apps };
+  for (const { slug } of (await loadConfig()).apps || []) {
+    const files = await localDownloads(slug);
+    if (files.length) apps[slug] = { ...apps[slug], files: [...files, ...(apps[slug]?.files || [])] };
+  }
+  return { ...data, apps };
+}
+
 let cache = { at: 0, data: null, pending: null };
 
 async function buildDownloads() {
@@ -188,7 +248,42 @@ async function serveFile(res, file, req) {
     'Referrer-Policy': 'no-referrer',
   });
   if (req.method === 'HEAD') return res.end();
-  fs.createReadStream(file).pipe(res);
+  pipeline(fs.createReadStream(file), res, () => {});
+}
+
+// One "bytes=a-b" range, so a big download can be paused and picked up again.
+function parseRange(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header || '');
+  if (!m || (!m[1] && !m[2])) return null;
+  const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+  const end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  return start > end || start >= size ? false : { start, end };
+}
+
+async function serveDownload(res, slug, name, req) {
+  const known = ((await loadConfig()).apps || []).some((a) => a.slug === slug);
+  if (!known || !SLUG.test(slug) || /[/\\]/.test(name) || !describeLocal(name)) return send(res, 404, 'Not found');
+  const file = path.join(GAMES_DIR, slug, name);
+  const stat = await fsp.stat(file).catch(() => null);
+  if (!stat?.isFile()) return send(res, 404, 'Not found');
+  const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  // A changed file must start over, or the two halves would not fit together.
+  const sameFile = !req.headers['if-range'] || req.headers['if-range'] === etag;
+  const range = sameFile ? parseRange(req.headers.range, stat.size) : null;
+  if (range === false) return send(res, 416, 'Range not satisfiable', undefined, { 'Content-Range': `bytes */${stat.size}` });
+  const { start, end } = range || { start: 0, end: stat.size - 1 };
+  res.writeHead(range ? 206 : 200, {
+    'Content-Type': 'application/octet-stream',
+    'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`,
+    'Content-Length': stat.size ? end - start + 1 : 0,
+    'Accept-Ranges': 'bytes',
+    ETag: etag,
+    'Cache-Control': 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+    ...(range && { 'Content-Range': `bytes ${start}-${end}/${stat.size}` }),
+  });
+  if (req.method === 'HEAD' || !stat.size) return res.end();
+  pipeline(fs.createReadStream(file, { start, end }), res, () => {});
 }
 
 const server = http.createServer(async (req, res) => {
@@ -205,9 +300,13 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/downloads') {
-      const data = await getDownloads();
-      return send(res, 200, JSON.stringify(data), TYPES['.json'], { 'Cache-Control': 'public, max-age=300' });
+      const data = await withLocal(await getDownloads());
+      return send(res, 200, JSON.stringify(data), TYPES['.json'], { 'Cache-Control': 'public, max-age=60' });
     }
+
+    const dl = /^\/files\/([^/]+)\/([^/]+)$/.exec(pathname);
+    if (dl) return await serveDownload(res, dl[1], dl[2], req);
+    if (pathname.startsWith('/files/')) return send(res, 404, 'Not found');
 
     if (pathname.endsWith('/')) pathname += 'index.html';
 
@@ -237,4 +336,4 @@ if (require.main === module) {
   for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => server.close(() => process.exit(0)));
 }
 
-module.exports = { pickDownloads, describeAsset, server };
+module.exports = { pickDownloads, describeAsset, describeLocal, server };
