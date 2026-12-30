@@ -25,6 +25,8 @@ Each app gets a card with its icon, a plain-language explanation, what it replac
 | LootDen | gm.sgiu.net | The game library | GameVault, RomM |
 | DenDrop | drop.sgiu.net | Family chat and calls (new) | |
 
+Plus our own games, made in the den: Lanternwild, Tornado, Tidewright, Ultimate City Builder, The Frontier Trail, Off the Break, Park Tycoon, Kettlewick, Flurry Cup and Rubber Match.
+
 **Downloads stay up to date by themselves.** raccfo looks at each app's GitHub releases (cached for an hour) and offers the newest Android APK, Android TV / Fire TV APK, Roku channel, Windows installer, Mac or Linux build it finds. It guesses the visitor's device and highlights the matching download. Apps with no client of their own get "Add to Home Screen" instructions instead.
 
 **Our own games come from a folder on the server.** Put a build in `config/games/<slug>/` and it shows up on that game's card right away. See [Adding a game](#adding-a-game).
