@@ -28,7 +28,7 @@ function detectPlatform() {
 }
 const MY = detectPlatform();
 
-const state = { config: null, downloads: {}, filter: 'all', q: '' };
+const state = { config: null, downloads: {}, checked: false, filter: 'all', q: '' };
 
 function hostOf(url) {
   try { return new URL(url).host; } catch { return url; }
@@ -36,6 +36,7 @@ function hostOf(url) {
 function size(bytes) {
   if (!bytes) return '';
   const mb = bytes / 1048576;
+  if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
   return mb >= 1 ? `${mb.toFixed(mb >= 100 ? 0 : 1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
@@ -54,7 +55,7 @@ function peek(app) {
 }
 
 // The one file to offer for a platform: an installer beats a portable exe, an AppImage beats a .deb.
-const KIND_RANK = ['Installer', 'APK', 'AppImage', 'MSI installer', 'Channel zip', '.deb', '.rpm', 'Portable'];
+const KIND_RANK = ['Installer', 'APK', 'AppImage', 'Zip', 'MSI installer', 'Channel zip', '.deb', '.rpm', 'Portable'];
 function bestFile(files, platform) {
   const rank = (f) => { const i = KIND_RANK.indexOf(f.kind); return i < 0 ? 99 : i; };
   return files.filter((f) => f.platform === platform).sort((a, b) => rank(a) - rank(b))[0] || null;
@@ -62,7 +63,7 @@ function bestFile(files, platform) {
 
 function downloadHint(app) {
   const files = state.downloads[app.slug]?.files || [];
-  if (!files.length) return '';
+  if (!files.length) return !app.url && state.checked ? '<p class="soon">Not ready to download yet</p>' : '';
   const mine = bestFile(files, MY);
   const others = [...new Set(files.map((f) => f.platform))]
     .filter((p) => p !== MY)
@@ -74,7 +75,7 @@ function downloadHint(app) {
     ? `<a class="btn download" href="${esc(mine.url)}" rel="noopener">${ICONS.download}
         <span><b>Download for ${esc(mine.label)}</b><small>${esc([mine.kind, mine.version, size(mine.size)].filter(Boolean).join(' · '))}</small></span></a>`
     : '';
-  const rest = chips ? `<p class="has-dl">${mine ? 'Also for' : 'Get the app for'}: <span class="pl">${chips}</span></p>` : '';
+  const rest = chips ? `<p class="has-dl">${mine ? 'Also for' : app.url ? 'Get the app for' : 'Download for'}: <span class="pl">${chips}</span></p>` : '';
   return big + rest;
 }
 
@@ -90,14 +91,14 @@ function card(app) {
         <div>
           <h3>${esc(app.name)}${app.isNew ? '<span class="badge-new">New</span>' : ''}</h3>
           <p class="tag">${esc(app.tagline)}</p>
-          <p class="host">${esc(hostOf(app.url))}</p>
+          ${app.url ? `<p class="host">${esc(hostOf(app.url))}</p>` : ''}
         </div>
       </div>
       <p class="desc">${esc(app.description)}</p>
       ${replaces}
       ${downloadHint(app)}
       <div class="actions">
-        <a class="btn primary" href="${esc(app.url)}" target="_blank" rel="noopener">${ICONS.open} Open</a>
+        ${app.url ? `<a class="btn primary" href="${esc(app.url)}" target="_blank" rel="noopener">${ICONS.open} Open</a>` : ''}
         <button class="btn ghost" data-detail="${esc(app.slug)}" aria-label="More about ${esc(app.name)}">${ICONS.info} More</button>
       </div>
     </div>
@@ -107,7 +108,7 @@ function card(app) {
 function matches(app) {
   if (state.filter !== 'all' && app.category !== state.filter) return false;
   if (!state.q) return true;
-  const hay = [app.name, app.tagline, app.description, ...(app.replaces || []), ...(app.keywords || []), hostOf(app.url)].join(' ').toLowerCase();
+  const hay = [app.name, app.tagline, app.description, ...(app.replaces || []), ...(app.keywords || []), app.url ? hostOf(app.url) : ''].join(' ').toLowerCase();
   return state.q.split(/\s+/).every((w) => hay.includes(w));
 }
 
@@ -142,6 +143,9 @@ function downloadsBlock(app) {
   if (!files.length && d?.error) {
     return `<div><h3>Get the app</h3><p class="note">Couldn't check for app downloads just now. <a href="${esc(d.releasesUrl)}" rel="noopener">See all downloads on GitHub</a>.</p></div>`;
   }
+  if (!files.length && !app.url) {
+    return `<div><h3>Download</h3><p class="note">${state.checked ? 'There is no finished build to download yet. Check back soon.' : 'Looking for downloads…'}</p></div>`;
+  }
   if (!files.length) {
     return `<div><h3>On your phone</h3><p class="note">No separate app needed: open it in your browser and use <b>Add to Home Screen</b> (iPhone) or <b>Install app</b> (Android) to keep it one tap away.</p></div>`;
   }
@@ -155,6 +159,11 @@ function downloadsBlock(app) {
       </a>`;
     })
     .join('');
+  if (!app.url) {
+    const zip = files.some((f) => f.kind === 'Zip');
+    return `<div><h3>Download</h3><div class="dl-list">${items}</div>
+      ${zip ? '<p class="note" style="margin-top:8px">Unpack the whole zip into a folder first (right-click it, then <b>Extract All</b>), then start the game from that folder. Windows may say it doesn\'t know the publisher: choose <b>More info</b>, then <b>Run anyway</b>.</p>' : ''}</div>`;
+  }
   const ios = MY === 'ios' && !files.some((f) => f.platform === 'ios')
     ? `<p class="note">On iPhone and iPad, open it in Safari and use <b>Share → Add to Home Screen</b>.</p>` : '';
   return `<div><h3>Get the app</h3><div class="dl-list">${items}</div>${ios}
@@ -174,7 +183,7 @@ function openDetail(slug) {
     </div>
     <div class="d-content">
       <div class="d-top">
-        <a class="btn primary" href="${esc(app.url)}" target="_blank" rel="noopener">${ICONS.open} Open ${esc(hostOf(app.url))}</a>
+        ${app.url ? `<a class="btn primary" href="${esc(app.url)}" target="_blank" rel="noopener">${ICONS.open} Open ${esc(hostOf(app.url))}</a>` : ''}
         ${replaces}
       </div>
       <div><h3>What is it?</h3><p>${esc(app.description)}</p></div>
@@ -251,11 +260,12 @@ async function init() {
   const hash = decodeURIComponent(location.hash.slice(1));
   if (hash) openDetail(hash);
 
-  // Downloads come from GitHub through the server and can take a moment.
+  // Downloads come from GitHub and the games folder through the server, and can take a moment.
   fetch('api/downloads')
     .then((r) => (r.ok ? r.json() : null))
     .then((d) => {
       if (!d) return;
+      state.checked = true;
       state.downloads = d.apps || {};
       render();
       if ($('#detail').open) openDetail(location.hash.slice(1));

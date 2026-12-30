@@ -16,6 +16,10 @@
     {
       "id": "play",
       "name": "Play & talk"
+    },
+    {
+      "id": "games",
+      "name": "Our own games"
     }
   ],
   "apps": [
@@ -366,6 +370,259 @@
           "src": "screenshots/dendrop/phone.webp",
           "caption": "Chatting on a phone"
         }
+      ]
+    },
+    {
+      "slug": "lanternwild",
+      "name": "Lanternwild",
+      "category": "games",
+      "icon": "icons/lanternwild.svg",
+      "accent": "#143d38",
+      "tagline": "Build and run a zoo",
+      "description": "Build your own zoo and look after the animals and the guests. Run it from above, or walk around in it yourself.",
+      "replaces": [],
+      "isNew": true,
+      "tips": [
+        "Works with a controller, or keyboard and mouse."
+      ],
+      "screenshots": [],
+      "keywords": [
+        "zoo",
+        "animals",
+        "tycoon",
+        "game"
+      ]
+    },
+    {
+      "slug": "tornado",
+      "name": "Tornado",
+      "category": "games",
+      "icon": "icons/tornado.svg",
+      "accent": "#33475b",
+      "tagline": "Chase storms together",
+      "description": "Chase storms, work jobs in town, buy a house and help people after a tornado. Play alone, or with friends on the same network.",
+      "replaces": [],
+      "isNew": true,
+      "tips": [
+        "Everyone who plays together needs the same version.",
+        "Needs a graphics card with DirectX 12.",
+        "Works with a controller, or keyboard and mouse."
+      ],
+      "screenshots": [],
+      "keywords": [
+        "storm",
+        "weather",
+        "co-op",
+        "multiplayer",
+        "game"
+      ]
+    },
+    {
+      "slug": "tidewright",
+      "name": "Tidewright",
+      "category": "games",
+      "icon": "icons/tidewright.svg",
+      "accent": "#12628a",
+      "tagline": "Run a cruise ship",
+      "description": "Fit out a cruise ship, keep the guests happy, and walk its decks yourself.",
+      "replaces": [],
+      "isNew": true,
+      "tips": [
+        "Works with a controller, or keyboard and mouse."
+      ],
+      "screenshots": [],
+      "keywords": [
+        "cruise",
+        "ship",
+        "tycoon",
+        "boat",
+        "game"
+      ]
+    },
+    {
+      "slug": "city-builder",
+      "name": "Ultimate City Builder",
+      "category": "games",
+      "icon": "icons/city-builder.svg",
+      "accent": "#2b6cb0",
+      "tagline": "Build a whole city",
+      "description": "Lay out roads and neighborhoods, and grow a small town into a big city. There are scenarios to play, and storms to get through.",
+      "replaces": [],
+      "isNew": true,
+      "tips": [
+        "Needs a graphics card with DirectX 12."
+      ],
+      "screenshots": [
+        {
+          "src": "screenshots/city-builder/skyline.webp",
+          "caption": "A growing downtown"
+        },
+        {
+          "src": "screenshots/city-builder/street.webp",
+          "caption": "Down at street level"
+        },
+        {
+          "src": "screenshots/city-builder/night.webp",
+          "caption": "The city at night"
+        }
+      ],
+      "keywords": [
+        "city",
+        "simulation",
+        "tycoon",
+        "game"
+      ]
+    },
+    {
+      "slug": "frontier-trail",
+      "name": "The Frontier Trail",
+      "category": "games",
+      "icon": "icons/frontier-trail.svg",
+      "accent": "#a5642a",
+      "tagline": "A journey through 1849",
+      "description": "Travel the country in 1849, looking for somewhere safe to call home.",
+      "replaces": [],
+      "isNew": true,
+      "tips": [
+        "This one is still early, so expect rough edges."
+      ],
+      "screenshots": [],
+      "keywords": [
+        "western",
+        "oregon",
+        "history",
+        "game"
+      ]
+    },
+    {
+      "slug": "off-the-break",
+      "name": "Off the Break",
+      "category": "games",
+      "icon": "icons/off-the-break.svg",
+      "accent": "#3a2160",
+      "tagline": "Paintball",
+      "description": "Fast paintball with a career to play through, computer teams, and online matches with up to 16 people.",
+      "replaces": [],
+      "isNew": true,
+      "tips": [
+        "Works with a controller."
+      ],
+      "screenshots": [],
+      "keywords": [
+        "paintball",
+        "paint",
+        "shooter",
+        "multiplayer",
+        "game"
+      ]
+    },
+    {
+      "slug": "park-tycoon",
+      "name": "Park Tycoon",
+      "category": "games",
+      "icon": "icons/park-tycoon.svg",
+      "accent": "#1f9aa8",
+      "tagline": "Build a seaside park",
+      "description": "Build a boardwalk park by the sea with coasters, go-karts, water slides and hotels. Then walk around in it, ride the rides and race the karts.",
+      "replaces": [],
+      "isNew": true,
+      "tips": [
+        "Works with a controller, or keyboard and mouse."
+      ],
+      "screenshots": [
+        {
+          "src": "screenshots/park-tycoon/hotels-night.webp",
+          "caption": "The Grand Hotel at night"
+        },
+        {
+          "src": "screenshots/park-tycoon/seaside.webp",
+          "caption": "Piers and water slides"
+        },
+        {
+          "src": "screenshots/park-tycoon/coaster.webp",
+          "caption": "Ride your own coaster"
+        },
+        {
+          "src": "screenshots/park-tycoon/karts.webp",
+          "caption": "Race the go-karts"
+        }
+      ],
+      "keywords": [
+        "theme park",
+        "roller coaster",
+        "tycoon",
+        "game"
+      ]
+    },
+    {
+      "slug": "kettlewick",
+      "name": "Kettlewick",
+      "category": "games",
+      "icon": "icons/kettlewick.svg",
+      "accent": "#2f9c95",
+      "tagline": "A cozy farm",
+      "description": "A cozy farming game to play alone, or online with up to four people.",
+      "replaces": [],
+      "isNew": true,
+      "tips": [
+        "Works with a controller or keyboard."
+      ],
+      "screenshots": [],
+      "keywords": [
+        "farm",
+        "farming",
+        "co-op",
+        "multiplayer",
+        "game"
+      ]
+    },
+    {
+      "slug": "flurry-cup",
+      "name": "Flurry Cup",
+      "category": "games",
+      "icon": "icons/flurry-cup.svg",
+      "accent": "#a81d23",
+      "tagline": "Snowball fights",
+      "description": "Snowball fights against computer teams, on a split screen, or online with friends.",
+      "replaces": [],
+      "isNew": true,
+      "tips": [
+        "On a split screen, player 2 needs a controller."
+      ],
+      "screenshots": [
+        {
+          "src": "screenshots/flurry-cup/elves.webp",
+          "caption": "Up against Santa's elves"
+        }
+      ],
+      "keywords": [
+        "snow",
+        "snowball",
+        "winter",
+        "multiplayer",
+        "game"
+      ]
+    },
+    {
+      "slug": "rubber-match",
+      "name": "Rubber Match",
+      "category": "games",
+      "url": "https://dodgeball.sgiu.net",
+      "icon": "icons/rubber-match.svg",
+      "accent": "#c92a1b",
+      "tagline": "Dodgeball",
+      "description": "Throw, catch and dive in 3D dodgeball. Play quick matches, tournaments, a career, or online with friends.",
+      "replaces": [],
+      "isNew": true,
+      "tips": [
+        "Plays right in your browser, nothing to install."
+      ],
+      "screenshots": [],
+      "keywords": [
+        "dodgeball",
+        "ball",
+        "multiplayer",
+        "game"
       ]
     }
   ]
