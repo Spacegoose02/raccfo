@@ -607,13 +607,16 @@
       "slug": "rubber-match",
       "name": "Rubber Match",
       "category": "games",
+      "url": "https://dodgeball.sgiu.net",
       "icon": "icons/rubber-match.svg",
       "accent": "#c92a1b",
       "tagline": "Dodgeball",
       "description": "Throw, catch and dive in 3D dodgeball. Play quick matches, tournaments, a career, or online with friends.",
       "replaces": [],
       "isNew": true,
-      "tips": [],
+      "tips": [
+        "Plays right in your browser, nothing to install."
+      ],
       "screenshots": [],
       "keywords": [
         "dodgeball",
